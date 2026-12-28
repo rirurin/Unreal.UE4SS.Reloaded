@@ -10,7 +10,7 @@ end
 package.path = '.\\Mods\\ModLoaderMod\\?.lua;' .. package.path
 package.path = '.\\Mods\\ModLoaderMod\\BPMods\\?.lua;' .. package.path
 
-local Mods = {}
+Mods = {}
 local OrderedMods = {}
 
 -- Contains mod names from Mods/BPModLoaderMod/load_order.txt and is used to determine the load order of BP mods.
@@ -47,31 +47,6 @@ local function LinesFrom(file, ignoreLinesStartingWith)
         end
     end
     return lines
-end
-
-local function GetScriptDir()
-    local info = debug.getinfo(1, "S")
-    local src = info and info.source or ""
-    if StartsWith(src, "@") then src = src:sub(2) end
-    -- return directory with trailing slash/backslash (or "./")
-    return src:match("^(.*[\\/])") or "./"
-end
-
-local function ReadModsFromConfig()
-    local scriptDir = GetScriptDir()
-    local cfgPath = scriptDir .. "config.txt"
-    local lines = LinesFrom(cfgPath)  -- ignores lines starting with ';'
-    local mods = {}
-
-    for _, line in ipairs(lines) do
-        -- trim whitespace
-        local name = line:match("^%s*(.-)%s*$")
-        if name ~= nil and name ~= "" then
-            table.insert(mods, name)
-        end
-    end
-
-    return mods
 end
 
 -- Loads mod order data from load_order.txt and pushes it into ModOrderList.
@@ -136,30 +111,59 @@ local function SetupModOrder()
 end
 
 local function LoadModConfigs()
-    -- Clear any previous data
-    Mods = {}
-    OrderedMods = {}
-
-    -- 1) Read mod names from config.txt (same folder as this lua)
-    local modNames = ReadModsFromConfig()
-    if #modNames == 0 then
-        Log("No mods listed in config.txt next to this script. Nothing to load.\n")
+    -- Load configurations for mods.
+    local Dirs = IterateGameDirectories();
+    if not Dirs then
+        error("[BPModLoader] UE4SS does not support loading mods for this game.")
+    end
+    local LogicModsDir = Dirs.Game.Content.Paks.LogicMods
+    if not Dirs then error("[BPModLoader] IterateGameDirectories failed, cannot load BP mod configurations.") end
+    if not LogicModsDir then
+        CreateLogicModsDirectory();
+        Dirs = IterateGameDirectories();
+        LogicModsDir = Dirs.Game.Content.Paks.LogicMods
+        if not LogicModsDir then error("[BPModLoader] Unable to find or create Content/Paks/LogicMods directory. Try creating manually.") end
+    end
+    for ModDirectoryName, ModDirectory in pairs(LogicModsDir) do
+        Log(string.format("Mod: %s\n", ModDirectoryName))
+        for _, ModFile in pairs(ModDirectory.__files) do
+            Log(string.format("    ModFile: %s\n", ModFile.__name))
+            if ModFile.__name == "config.lua" then
+                dofile(ModFile.__absolute_path)
+                if type(Mods[ModDirectoryName]) ~= "table" then break end
+                if not Mods[ModDirectoryName].AssetName then break end
+                Mods[ModDirectoryName].AssetNameAsFName = UEHelpers.FindOrAddFName(Mods[ModDirectoryName].AssetName)
+                break
+            end
+        end
     end
 
-    -- 2) For each mod name, create a default config (same defaults you already use)
-    for _, ModName in ipairs(modNames) do
-        if not Mods[ModName] then
-            Mods[ModName] = {
-                AssetName      = DefaultModConfig.AssetName,
-                AssetNameAsFName = DefaultModConfig.AssetNameAsFName,
-                AssetPath      = string.format("/Game/Mods/%s/ModActor", ModName),
-                Name           = ModName
-            }
-            Log(string.format("Configured mod from config.txt: %s\n", ModName))
+    local Files = LogicModsDir.__files
+    for _, ModDirectory in pairs(LogicModsDir) do
+        for _, ModFile in pairs(ModDirectory.__files) do
+            table.insert(Files, ModFile)
+        end
+    end
+
+    -- Load a default configuration for mods that didn't have their own configuration.
+    for _, ModFile in pairs(Files) do
+        local ModName = ModFile.__name
+        local ModNameNoExtension = ModName:match("(.+)%..+$")
+        local FileExtension = ModName:match("^.+(%..+)$");
+        if FileExtension == ".pak" and not Mods[ModNameNoExtension] then
+            --Log("--------------\n")
+            --Log(string.format("ModFile: '%s'\n", ModFile.__name))
+            --Log(string.format("ModNameNoExtension: '%s'\n", ModNameNoExtension))
+            --Log(string.format("FileExtension: %s\n", FileExtension))
+            Mods[ModNameNoExtension] = {}
+            Mods[ModNameNoExtension].AssetName = DefaultModConfig.AssetName
+            Mods[ModNameNoExtension].AssetNameAsFName = DefaultModConfig.AssetNameAsFName
+            Mods[ModNameNoExtension].AssetPath = string.format("/Game/Mods/%s/ModActor", ModNameNoExtension)
         end
     end
 
     LoadModOrder()
+
     SetupModOrder()
 end
 
@@ -235,7 +239,7 @@ local function CacheAssetRegistry()
     if AssetRegistryHelpers and AssetRegistry then return end
 
     AssetRegistryHelpers = StaticFindObject("/Script/AssetRegistry.Default__AssetRegistryHelpers")
-    if not AssetRegistryHelpers:IsValid() then Log("AssetRegistryHelpers is not valid\n") end
+    if not AssetRegistryHelpers:IsValid() then error("AssetRegistryHelpers is not valid\n") end
 
     if AssetRegistryHelpers then
         AssetRegistry = AssetRegistryHelpers:GetAssetRegistry()

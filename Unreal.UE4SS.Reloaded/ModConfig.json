@@ -2,7 +2,7 @@
   "ModId": "Unreal.UE4SS.Reloaded",
   "ModName": "UE4SS",
   "ModAuthor": "WistfulHopes, UE4SS Team, A Mudkip",
-  "ModVersion": "4.4.0",
+  "ModVersion": "5.0.0",
   "ModDescription": "UE4SS as a Reloaded mod",
   "ModDll": "Unreal.UE4SS.Reloaded.dll",
   "ModIcon": "Preview.png",
@@ -38,12 +38,15 @@
   },
   "IsUniversalMod": true,
   "ModDependencies": [
-    "p3rpc.skins.universalskeletonfix",
     "reloaded.sharedlib.hooks"
   ],
   "OptionalDependencies": [],
   "SupportedAppId": [
-    "p3r.exe"
+    "denshattack_proto-win64-shipping.exe",
+    "game-win64-shipping.exe",
+    "p3r.exe",
+    "p4r.exe",
+    "sandfall-win64-shipping.exe"
   ],
   "ProjectUrl": "",
   "CreatorUrl": "",

@@ -20,7 +20,16 @@ internal static class GameDirectoryMap
     private static readonly IReadOnlyDictionary<string, GameConfiguration> ExecutableToGameConfiguration =
         new Dictionary<string, GameConfiguration>(StringComparer.OrdinalIgnoreCase)
         {
+            // Persona 3 Reload
             ["P3R.exe"] = new("P3R", "4", "27", new[] { Path.Combine("Lua Types Library", "P3R") }),
+            // Denshattack!
+            ["Denshattack_Proto-Win64-Shipping.exe"] = new("Denshattack_Proto", "5", "6", new[] { Path.Combine("Lua Types Library", "Denshattack_Proto") }),
+            // Clair Obscur: Expedition 33
+            ["Sandfall-Win64-Shipping.exe"] = new("Sandfall", "5", "4", new[] { Path.Combine("Lua Types Library", "Sandfall") }),
+            // Rune Factory: Guardians of Azuma
+            ["Game-Win64-Shipping.exe"] = new("Senbei", "5", "4", new[] { Path.Combine("Lua Types Library", "Senbei") }),
+            // Persona 4 Revival
+            ["P4R.exe"] = new("P4R", "5", "4", new[] { Path.Combine("Lua Types Library", "P4R") }),
         };
 
     public static string GetBlueprintRootFolderName()
